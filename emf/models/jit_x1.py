@@ -374,6 +374,28 @@ class Uncond_JiT_DFM(nn.Module):
         else:
             return self.forward_fm(x, ts, tr, target,beta_weight,time_steps)
 
+class Uncond_JiT_FM(Uncond_JiT_DFM):
+    """Same network trained with the MeanFlow objective (JVP) in x1-prediction form (baseline)."""
+
+    def forward_fm_mean(self, x, t, r, target,beta_weight,time_steps=None):
+        _t = t.view(-1,1,1,1)
+        _r = r.view(-1,1,1,1)
+        coef_x = target - x
+        coef_t = 1-t
+        jvp_args = (
+            lambda x,t, r: self.real_forward(x, t, r),
+            (x, t.float(), r.float()),
+            (coef_x , coef_t, torch.zeros_like(r.float())),
+        )               
+        model_out, dudt = torch.func.jvp(*jvp_args)
+        coef_r_t = (_r-_t)/(1-_r)
+        coef2 = 1.0/(coef_r_t.pow(0.5)+1)
+        u_tgt = target + coef_r_t * dudt
+        loss = adaptive_l2_loss(coef2*(model_out - stopgrad(u_tgt)),beta = beta_weight, **self.loss_kwargs)
+        mse_loss = (stopgrad(coef2*(model_out - stopgrad(u_tgt))) ** 2).mean() 
+        return loss,mse_loss
+
+
 def Uncond_JiT_DFM_B_16(**kwargs):
     return Uncond_JiT_DFM(depth=12, hidden_size=768, num_heads=12,
                bottleneck_dim=128, patch_size=16, **kwargs)
@@ -406,4 +428,9 @@ Uncond_JiT_DFM_models = {
     'JiT-L/32': Uncond_JiT_DFM_L_32,
     'JiT-H/16': Uncond_JiT_DFM_H_16,
     'JiT-H/32': Uncond_JiT_DFM_H_32,
+}
+
+Uncond_JiT_FM_models = {
+    'JiT-B/16': lambda **kwargs: Uncond_JiT_FM(depth=12, hidden_size=768, num_heads=12,
+                                               bottleneck_dim=128, patch_size=16, **kwargs),
 }

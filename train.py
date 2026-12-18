@@ -21,6 +21,8 @@ def main():
         from emf.runner import train
     elif task == "sdf":
         from emf_sdf.runner import train
+    elif task == "pointcloud":
+        from emf_pc.runner import train
     else:
         raise ValueError(f"unknown task {task}")
     train(cfg, resume=args.resume)

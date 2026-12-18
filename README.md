@@ -15,8 +15,8 @@ loss     = adaptive_l2(u(x_t, t, r) - stopgrad(u_tgt))
 ```
 
 with `x_t = t * x_1 + (1 - t) * x_0`, `x_0 ~ N(0, I)`. The repository contains the u-prediction
-and x1-prediction variants, the auxiliary-branch variant and a MeanFlow (JVP) baseline, for latent
-and pixel-space image generation and for SDF generation.
+and x1-prediction variants, the auxiliary-branch variant and MeanFlow (JVP) baselines, for latent
+and pixel-space image generation, point-cloud generation and SDF generation.
 
 ## Install
 
@@ -28,7 +28,8 @@ pip install -r requirements.txt
 ```
 
 Tested with Python 3.10, PyTorch 2.11.0 (CUDA 12.8) and the package versions pinned in
-`requirements.txt`, on one GPU.
+`requirements.txt`, on one GPU. The point-cloud experiment compiles a small CUDA extension on first
+use and therefore needs the CUDA toolkit (`nvcc` on the `PATH`, or `CUDA_HOME` set).
 
 All commands below are run from the repository root. Data is read from `./data` and runs are
 written to `./outputs`; set `EMF_DATA` / `EMF_OUTPUT` to use other locations. Any config value can
@@ -55,6 +56,13 @@ python dataset_tools.py convert --source=<ILSVRC>/Data/CLS-LOC/train --dest=data
 python dataset_tools.py encode --source=data/imagenet256/images --dest=data/imagenet256_latents/vae-sd.zip
 ```
 
+**ShapeNet point clouds.** Download `ShapeNetCore.v2.PC15k.zip` from the
+[PointFlow](https://github.com/stevenygd/PointFlow) data link and unpack it:
+
+```bash
+unzip ShapeNetCore.v2.PC15k.zip -d data        # data/ShapeNetCore.v2.PC15k/<synset id>/{train,val,test}/*.npy
+```
+
 **ShapeNet SDF.** The SDF experiment uses the ShapeNet-CoreV2 data of
 [Functional Diffusion](https://github.com/1zb/functional-diffusion) /
 [3DShape2VecSet](https://github.com/1zb/3DShape2VecSet), placed as
@@ -64,8 +72,9 @@ data/shapenet_sdf/3D_data_info/ShapeNetV2_point/<category>/{train,val,test}.lst
 data/shapenet_sdf/real_dataset/<category>/<model>.npz     # vol_points, vol_sdf, near_points, near_sdf, surface_points
 ```
 
-To try the ImageNet and SDF code without the data sets, random files in the same formats are
-written by `python tools/make_synthetic_imagenet_latents.py --out data/imagenet256_latents` and
+To try the code without the data sets, random files in the same formats are written by
+`python tools/make_synthetic_imagenet_latents.py --out data/imagenet256_latents`,
+`python tools/pointcloud/make_synthetic_pointclouds.py --out data/ShapeNetCore.v2.PC15k` and
 `python tools/sdf/make_synthetic_sdf_data.py --out data/shapenet_sdf`.
 
 ## Experiments
@@ -77,6 +86,9 @@ written by `python tools/make_synthetic_imagenet_latents.py --out data/imagenet2
 | MeanFlow baseline, latent DiT-B/2, CelebA-HQ 256 | Tables 5, 6 | `configs/celebahq_latent_meanflow.yaml` |
 | EMF, class-conditional latent DiT-B/2, ImageNet 256 | Tables 3, 5, 6 | `configs/imagenet_latent_emf.yaml` |
 | EMF (x1-prediction), pixel JiT-B/16, CelebA-HQ 256 | Tables 4, 7 | `configs/celebahq_pixel_jit_emf_x1.yaml` |
+| MeanFlow baseline (x1-prediction), pixel JiT-B/16, CelebA-HQ 256 | Table 7 | `configs/celebahq_pixel_jit_meanflow_x1.yaml` |
+| Flow-matching baseline (x1-prediction), pixel JiT-B/16, CelebA-HQ 256 | Table 7 | `configs/celebahq_pixel_jit_fm_x1.yaml` |
+| EMF (x1-prediction), point clouds, DiT-3D, ShapeNet | Table 10; Fig. 16 | `configs/pointcloud_shapenet_emf_x1.yaml` |
 | EMF (x1-prediction), SDF from surface points, ShapeNet | Table 9; Fig. 13, 14 | `configs/sdf_shapenet_emf_x1.yaml` |
 
 Each image experiment is trained, sampled (one step, EMA weights, 50,000 images) and evaluated
@@ -122,6 +134,19 @@ python sample.py --config configs/celebahq_pixel_jit_emf_x1.yaml --ckpt outputs/
 python eval_fid.py --real data/celebahq256/all --fake samples/celebahq_pixel_jit_emf_x1
 ```
 
+**MeanFlow and flow-matching baselines, pixel CelebA-HQ.** Same three commands with
+`configs/celebahq_pixel_jit_meanflow_x1.yaml` or `configs/celebahq_pixel_jit_fm_x1.yaml` (and the
+matching `outputs/<name>` and `samples/<name>` folders).
+
+**EMF (x1-prediction), ShapeNet point clouds** (2048 points; `data.category=airplane` selects another
+category; the second command generates one cloud per validation shape in one step and reports
+1-NNA, COV and MMD under the Chamfer distance)
+
+```bash
+python train.py --config configs/pointcloud_shapenet_emf_x1.yaml
+python tools/pointcloud/evaluate.py --config configs/pointcloud_shapenet_emf_x1.yaml --ckpt outputs/pointcloud_shapenet_emf_x1/epoch_<N>.pt --out samples/pointcloud_shapenet_emf_x1
+```
+
 **EMF (x1-prediction), ShapeNet SDF** (boundary loss, Chamfer distance and F-score of one-step generation;
 `<N>` is the training step of the checkpoint)
 
@@ -151,6 +176,8 @@ Training speed and GPU memory (Table 5) are measured with
 This code builds on [DiT](https://github.com/facebookresearch/DiT),
 [JiT](https://github.com/LTH14/JiT), [SiT](https://github.com/willisma/SiT),
 [Lightning-DiT](https://github.com/hustvl/LightningDiT),
+[DiT-3D](https://github.com/DiT-3D/DiT-3D), [PVCNN](https://github.com/mit-han-lab/pvcnn),
+[PointFlow](https://github.com/stevenygd/PointFlow),
 [MeanFlow](https://arxiv.org/abs/2505.13447),
 [Functional Diffusion](https://github.com/1zb/functional-diffusion) and
 [3DShape2VecSet](https://github.com/1zb/3DShape2VecSet). Files adapted from these projects keep

@@ -1,0 +1,38 @@
+# x1-prediction Euler Mean Flow (Eq. 18) for unconditional point-cloud generation (2048 points)
+# on ShapeNet, DiT-3D backbone.  Paper: Sec. 6.2.4, Table 10, Fig. 16.
+name: pointcloud_shapenet_emf_x1
+task: pointcloud
+output_dir: ${EMF_OUTPUT:-./outputs}/pointcloud_shapenet_emf_x1
+seed: 0                      # null: time-based seed
+mixed_precision: "no"
+data:
+  path: ${EMF_DATA:-./data}/ShapeNetCore.v2.PC15k
+  category: chair            # airplane, chair, car, ... (comma separated) or all
+  npoints: 2048
+  dimension: 3
+  batch_size: 16
+  normalize_per_shape: false
+  normalize_std_per_axis: false
+model:
+  name: DiT-S/16
+  voxel_size: 128
+  window_size: 4
+  window_block_indexes: []
+  num_classes: 55
+flow:
+  mean: true                 # false: plain flow matching (r = t)
+  continuous_time: true      # t, r ~ U[0, 1]
+  flow_ratio: 0.5            # fraction of samples with r = t
+  T: 1000                    # Delta t = 1 / T; RK4 steps of the preview ODE sampler
+optim:
+  lr: 1.0e-4
+  weight_decay: 0
+  betas: [0.9, 0.999]
+  warmup_steps: 0
+ema_decay: 0.9999
+train:
+  total_steps: 800000
+  save_int: 1000             # one-step preview every save_int steps
+  sample_int: 10000          # checkpoint epoch_<step>.pt every sample_int steps, ODE preview every 5 * sample_int
+  latest_int: 1000           # rolling latest.pt for resuming
+  validation_batch_size: 50

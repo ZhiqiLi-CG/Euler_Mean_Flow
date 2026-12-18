@@ -64,3 +64,23 @@ class DFM_X1(FlowTrainer):
             x0 = torch.randn((n_samples, self.channel, self.img_size, self.img_size), device=self.device)
         x = self.one_step(unwrapped_model, x0)
         return x.to("cpu")
+
+
+class FM_X1(DFM_X1):
+    """Same trainer with continuous times t, r ~ U[0, 1] (flow-matching and MeanFlow baselines)."""
+
+    def sample_time(self, batch_size, device):
+        samples = np.random.rand(batch_size, 2).astype(np.float32)
+        t_np = np.minimum(samples[:, 0], samples[:, 1])
+        r_np = np.maximum(samples[:, 0], samples[:, 1])
+        num_selected = int(self.flow_ratio * batch_size)
+        indices = np.random.permutation(batch_size)[:num_selected]
+        half = num_selected // 2
+        indices_r_eq_t = indices[:half]
+        r_np[indices_r_eq_t] = t_np[indices_r_eq_t]
+        indices_t_eq_r = indices[half:]
+        t_np[indices_t_eq_r] = r_np[indices_t_eq_r]
+
+        t = torch.tensor(t_np, device=device)
+        r = torch.tensor(r_np, device=device)
+        return t, r
