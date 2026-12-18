@@ -1,0 +1,17 @@
+torch>=2.1
+torchvision
+timm>=1.0
+diffusers
+accelerate
+torchdiffeq
+einops
+numpy
+scipy
+matplotlib
+pyyaml
+tqdm
+pillow
+clean-fid
+# SDF experiment (mesh extraction / metrics)
+scikit-image
+trimesh
