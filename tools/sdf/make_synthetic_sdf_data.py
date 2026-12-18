@@ -1,5 +1,5 @@
 """Write a tiny synthetic SDF data set (random ellipsoids) in the layout read by
-`emf_sdf.dataset.ShapeNet_Without_H5` -- for smoke tests and throughput measurements only:
+`emf_sdf.dataset.ShapeNet_Without_H5` -- to try the code without the data set:
 
     python tools/sdf/make_synthetic_sdf_data.py --out <dir> --shapes 8
 

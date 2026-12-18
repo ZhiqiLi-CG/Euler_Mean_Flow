@@ -10,7 +10,7 @@ def adaptive_l2_loss(error, gamma=0.5, c=1e-3, beta=None, reduce="mean"):
     Adaptive L2 loss: sg(w) * ||Δ||_2^2, where w = 1 / (||Δ||^2 + c)^p, p = 1 - γ
     Args:
         error: Tensor of shape (B, C, W, H)
-        gamma: Power used in original ||Δ||^{2γ} loss
+        gamma: Power of the ||Δ||^{2γ} loss
         c: Small constant for stability
         beta: optional per-sample weight
         reduce: "mean" (CelebA-HQ experiments) or "sum" (ImageNet experiment)

@@ -185,7 +185,7 @@ class FlowTrainer:
                 accelerator.wait_for_everyone()
 
                 if latest_int and ii % latest_int == 0 and accelerator.is_main_process:
-                    # rolling checkpoint used only to resume after a preemption
+                    # rolling checkpoint for resuming
                     self._save(os.path.join(save_path, 'latest.pt'), optimizer, ii)
 
                 if (ii % (save_int*loss_acc_step) == 0):

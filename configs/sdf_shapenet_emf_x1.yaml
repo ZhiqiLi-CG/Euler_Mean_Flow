@@ -28,7 +28,7 @@ optim:
   warmup_steps: 500
 ema_decay: 0.9999
 train:
-  total_steps: 300000000     # the original run was stopped by hand
+  total_steps: 300000000     # upper bound; stop the run when the validation loss has converged
   save_int: 1000             # checkpoint epoch_<step>.pt every save_int steps
   output_obj_int: 5000       # preview SDF grids every output_obj_int steps
   sample_res: 50

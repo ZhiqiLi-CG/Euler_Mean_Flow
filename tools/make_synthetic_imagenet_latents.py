@@ -1,5 +1,5 @@
 """Write a small `vae-sd.zip` with random latents in the layout read by
-`emf.data.ImageNetLatentZipDataset` (for smoke tests and throughput measurements only):
+`emf.data.ImageNetLatentZipDataset` (to try the code without the data set):
 
     python tools/make_synthetic_imagenet_latents.py --out <dir> --num 2048
 """

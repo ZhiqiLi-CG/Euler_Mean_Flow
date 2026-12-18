@@ -29,6 +29,6 @@ ema_decay: 0.9999
 train:
   total_steps: 600000
   save_int: 500              # one-step preview images every save_int steps
-  sample_int: 5000           # checkpoint epoch_<step>.pt + ODE preview every sample_int steps
+  sample_int: 25000          # checkpoint epoch_<step>.pt + ODE preview every sample_int steps
   latest_int: 5000           # rolling latest.pt for resuming
   validation_batch_size: 50
