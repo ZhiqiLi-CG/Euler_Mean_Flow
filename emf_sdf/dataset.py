@@ -15,7 +15,6 @@ import numpy as np
 
 from PIL import Image
 
-import h5py
 
 category_ids = {
     '02691156': 0,
