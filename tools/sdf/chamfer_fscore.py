@@ -91,6 +91,9 @@ def main():
         total_f += sum_f
         total_n += n
         print(f"[{folder.name}] Chamfer {sum_c/n:.6f}  F-score {sum_f/n:.6f}  ({n} shapes)")
+    if total_n == 0:
+        print("no SDF grid with a zero level set found")
+        return
     print(f"Mean over shapes:     Chamfer {total_c/total_n:.6f}  F-score {total_f/total_n:.6f}  ({total_n} shapes)")
     print(f"Mean over categories: Chamfer {cat_c/cat_n:.6f}  F-score {cat_f/cat_n:.6f}  ({cat_n} categories)")
 
