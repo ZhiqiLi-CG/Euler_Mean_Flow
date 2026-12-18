@@ -88,7 +88,7 @@ To try the code without the data sets, random files in the same formats are writ
 | EMF (x1-prediction), pixel JiT-B/16, CelebA-HQ 256 | Tables 4, 7 | `configs/celebahq_pixel_jit_emf_x1.yaml` |
 | MeanFlow baseline (x1-prediction), pixel JiT-B/16, CelebA-HQ 256 | Table 7 | `configs/celebahq_pixel_jit_meanflow_x1.yaml` |
 | Flow-matching baseline (x1-prediction), pixel JiT-B/16, CelebA-HQ 256 | Table 7 | `configs/celebahq_pixel_jit_fm_x1.yaml` |
-| EMF (x1-prediction), point clouds, DiT-3D, ShapeNet | Table 10; Fig. 16 | `configs/pointcloud_shapenet_emf_x1.yaml` |
+| EMF (x1-prediction), ShapeNet point clouds, DiT-3D in point space | Sec. 6.2.4 (point-space variant) | `configs/pointcloud_shapenet_emf_x1.yaml` |
 | EMF (x1-prediction), SDF from surface points, ShapeNet | Table 9; Fig. 13, 14 | `configs/sdf_shapenet_emf_x1.yaml` |
 
 Each image experiment is trained, sampled (one step, EMA weights, 50,000 images) and evaluated
@@ -138,7 +138,7 @@ python eval_fid.py --real data/celebahq256/all --fake samples/celebahq_pixel_jit
 `configs/celebahq_pixel_jit_meanflow_x1.yaml` or `configs/celebahq_pixel_jit_fm_x1.yaml` (and the
 matching `outputs/<name>` and `samples/<name>` folders).
 
-**EMF (x1-prediction), ShapeNet point clouds** (2048 points; `data.category=airplane` selects another
+**EMF (x1-prediction), ShapeNet point clouds, DiT-3D in point space** (2048 points; `data.category=airplane` selects another
 category; the second command generates one cloud per validation shape in one step and reports
 1-NNA, COV and MMD under the Chamfer distance)
 
