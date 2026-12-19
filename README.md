@@ -160,6 +160,14 @@ python tools/sdf/chamfer_fscore.py --root samples/sdf_shapenet_emf_x1
 Training speed and GPU memory (Table 5) are measured with
 `python tools/benchmark.py --config configs/<name>.yaml`.
 
+## Results
+
+One-step FID-50k with the commands above.
+
+| experiment | paper | this code |
+|---|---|---|
+| EMF, latent DiT-B/2, CelebA-HQ 256 | 10.8 | 10.4 (1 seed) |
+
 ## Citation
 
 ```bibtex
