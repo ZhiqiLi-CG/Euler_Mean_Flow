@@ -12,6 +12,7 @@
 
 import torch
 import torch.nn as nn
+from torch.nn.attention import SDPBackend, sdpa_kernel
 import numpy as np
 import math
 from timm.models.vision_transformer import PatchEmbed, Attention, Mlp
@@ -278,7 +279,9 @@ class Uncond_DiT_U_Ori(nn.Module):
             (x, t.float(), r.float()),
             (target ,torch.ones_like(r.float()) , torch.zeros_like(r.float())),
         )               
-        model_out, dudt = torch.func.jvp(*jvp_args)
+        # only the math attention kernel has a forward-mode derivative
+        with sdpa_kernel(SDPBackend.MATH):
+            model_out, dudt = torch.func.jvp(*jvp_args)
         u_tgt = target + (_r - _t) * dudt
         loss = adaptive_l2_loss(model_out - stopgrad(u_tgt),beta = beta_weight, **self.loss_kwargs)
         mse_loss = (stopgrad(model_out - stopgrad(u_tgt)) ** 2).mean() 
