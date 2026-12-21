@@ -1,8 +1,9 @@
 # Euler Mean Flows
 
 Official code for **Trajectory Consistency for One-Step Generation on Euler Mean Flows**
-([arXiv:2602.02571](https://arxiv.org/abs/2602.02571))
 by Zhiqi Li, Yuchen Sun, Duowen Chen, Jinjin He and Bo Zhu.
+
+[Paper](https://arxiv.org/abs/2602.02571)
 
 Euler Mean Flows (EMF) train a one-step / few-step flow-map model `u(x_t, t, r)` without
 Jacobian-vector products: the trajectory-consistency constraint is replaced by a linear surrogate
