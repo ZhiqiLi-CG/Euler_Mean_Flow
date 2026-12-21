@@ -1,0 +1,35 @@
+# x1-prediction Euler Mean Flow (Eq. 18) in pixel space, unconditional CelebA-HQ 256, JiT-B/16.
+# Paper: Table 4 (hyper-parameters), Table 7 (EMF, x1-prediction), Fig. 7, 8.
+name: celebahq_pixel_jit_emf_x1
+trainer: pixel_x1
+output_dir: ${EMF_OUTPUT:-./outputs}/celebahq_pixel_jit_emf_x1
+seed: 0                      # null: time-based seed
+mixed_precision: fp16
+data:
+  kind: image_folder         # <path>/<sub-directory>/*.png
+  path: ${EMF_DATA:-./data}/celebahq256
+  batch_size: 64
+  num_workers: 4
+  img_size: 256
+  channel: 3
+model:
+  family: jit_emf_x1
+  name: JiT-B/16
+  kwargs:
+    loss_space: x1           # x1: residual of the x1 prediction; u: the same residual divided by (1 - t), i.e. measured on the velocity
+flow:
+  mean: true                 # false: plain flow matching (r = t)
+  flow_ratio: 0.75           # fraction of samples with r = t
+  time_steps: 1000           # Delta t = 1 / time_steps; t, r are sampled on this grid
+  T: 100                     # RK4 steps of the preview ODE sampler
+optim:
+  lr: 1.0e-4
+  weight_decay: 0
+  betas: [0.9, 0.999]
+ema_decay: 0.9999
+train:
+  total_steps: 600000
+  save_int: 500              # one-step preview images every save_int steps
+  sample_int: 25000          # checkpoint epoch_<step>.pt + ODE preview every sample_int steps
+  latest_int: 5000           # rolling latest.pt for resuming
+  validation_batch_size: 50
