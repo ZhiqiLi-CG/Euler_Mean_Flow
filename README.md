@@ -17,8 +17,9 @@ loss     = adaptive_l2(u(x_t, t, r) - stopgrad(u_tgt))
 
 with `x_t = t * x_1 + (1 - t) * x_0`, `x_0 ~ N(0, I)`. The repository contains EMF, its
 auxiliary-branch variant and the MeanFlow (JVP) baseline for unconditional latent image generation on
-CelebA-HQ 256, the x1-prediction form of EMF for pixel-space generation with a JiT backbone, and EMF for
-point-cloud generation on ShapeNet in the latent space of the pretrained LION VAE.
+CelebA-HQ 256, the x1-prediction form of EMF for pixel-space generation with a JiT backbone, EMF for
+point-cloud generation on ShapeNet in the latent space of the pretrained LION VAE, and the x1-prediction form
+of EMF for SDF generation on ShapeNet from 64 surface points with the Functional Diffusion network.
 
 ## Install
 
@@ -30,7 +31,7 @@ pip install -r requirements.txt
 ```
 
 Tested with Python 3.10, PyTorch 2.11.0 (CUDA 12.8) and the package versions pinned in
-`requirements.txt`, on one GPU.
+`requirements.txt`, on one GPU (four for the SDF experiment).
 
 The point-cloud experiment uses the code of [LION](https://github.com/nv-tlabs/LION), cloned into the
 repository root. Its point-voxel CUDA operators are compiled on first use, which needs the CUDA toolkit
@@ -67,6 +68,19 @@ hf download xiaohui2022/lion_ckpt unconditional/airplane/cfg.yml unconditional/a
     unconditional/chair/cfg.yml unconditional/chair/checkpoints/vae_only.pt --local-dir data/lion_ckpt
 ```
 
+**ShapeNet SDF.** Download the ShapeNet-CoreV2 meshes (the dataset `ShapeNet/ShapeNetCore` on Hugging Face asks
+to accept its terms of use first) and compute the SDF samples of every shape with the preprocessing of
+[sdf_gen](https://github.com/1zb/sdf_gen), whose split lists are used:
+
+```bash
+hf download ShapeNet/ShapeNetCore --repo-type dataset --include "*.zip" --local-dir data/ShapeNetCore
+for z in data/ShapeNetCore/*.zip; do unzip -q -n $z '*/models/model_normalized.obj' -d data/ShapeNetCore; done
+git clone https://github.com/1zb/sdf_gen.git
+git -C sdf_gen checkout 6890bcc
+python tools/prepare_shapenet_sdf.py --meshes data/ShapeNetCore --sdf_gen sdf_gen --out data/shapenet_sdf/sdf
+cp -r sdf_gen/shapenet_split data/shapenet_sdf/split
+```
+
 ## Experiments
 
 | experiment | paper | config |
@@ -76,6 +90,7 @@ hf download xiaohui2022/lion_ckpt unconditional/airplane/cfg.yml unconditional/a
 | MeanFlow baseline, latent DiT-B/2, CelebA-HQ 256 | Tables 5, 6, 11; Fig. 4 | `configs/celebahq_latent_meanflow.yaml` |
 | EMF, x1-prediction, pixel JiT-B/16, CelebA-HQ 256 | Table 7; Fig. 7, 8 | `configs/celebahq_pixel_jit_emf_x1.yaml` |
 | EMF, LION latent space, ShapeNet airplane and chair | Table 10 | arguments of `train_pc.py` below |
+| EMF, x1-prediction, SDF from 64 surface points, ShapeNet | Table 9; Fig. 13, 14 | `configs/sdf_shapenet_emf_x1.yaml` |
 
 Each image experiment is trained, sampled (one step, EMA weights, 50,000 images) and evaluated
 (FID with [clean-fid](https://github.com/GaParmar/clean-fid)) with three commands.
@@ -131,6 +146,18 @@ python train_pc.py --cat chair --out outputs/pointcloud_chair --steps 200000 --b
 python eval_pc.py --cat chair --ckpt outputs/pointcloud_chair/ema_200000.pt
 ```
 
+**EMF, ShapeNet SDF**
+
+The Functional Diffusion network maps a noise function, conditioned on 64 points of a shape's surface and its
+category, in one step to the shape's SDF. Training runs four processes with 8 shapes each. `eval_sdf.py` generates
+the SDF of every shape of the test split with the EMA weights and reports the Chamfer distance, F-score and
+boundary loss.
+
+```bash
+accelerate launch --multi_gpu --num_processes 4 train_sdf.py --config configs/sdf_shapenet_emf_x1.yaml
+python eval_sdf.py --config configs/sdf_shapenet_emf_x1.yaml --ckpt outputs/sdf_shapenet_emf_x1/epoch_450000.pt
+```
+
 ## Citation
 
 ```bibtex
@@ -148,4 +175,8 @@ The code builds on [DiT](https://github.com/facebookresearch/DiT),
 [JiT](https://github.com/LTH14/JiT), [MeanFlow](https://arxiv.org/abs/2505.13447),
 [PDT](https://github.com/shanemankiw/PDT) and [PointFlow](https://github.com/stevenygd/PointFlow); the point-cloud
 experiment uses the code and the pretrained VAEs of [LION](https://github.com/nv-tlabs/LION) (NVIDIA Source Code
-License). Files adapted from these projects keep their headers and licences.
+License); the SDF experiment uses the network and data pipeline of
+[Functional Diffusion](https://github.com/1zb/functional-diffusion) and
+[3DShape2VecSet](https://github.com/1zb/3DShape2VecSet) and the preprocessing of
+[sdf_gen](https://github.com/1zb/sdf_gen) (MIT License). Files adapted from these projects keep their headers and
+licences.

@@ -15,3 +15,6 @@ pyarrow==25.0.1
 huggingface_hub==1.33.0
 clean-fid==0.1.35
 ninja==1.13.2
+scikit-image==0.25.2
+trimesh==5.2.5
+point-cloud-utils==0.34.0

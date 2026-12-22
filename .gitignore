@@ -21,3 +21,4 @@ logs/
 *.pdf
 wandb/
 LION/
+sdf_gen/
