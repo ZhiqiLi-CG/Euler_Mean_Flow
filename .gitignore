@@ -20,3 +20,4 @@ logs/
 *.jpg
 *.pdf
 wandb/
+LION/
